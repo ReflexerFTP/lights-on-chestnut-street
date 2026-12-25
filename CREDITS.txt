@@ -1,0 +1,7 @@
+Lights On, Chestnut Street
+Made for Tripothon S1.5 Game Jam: Chapter Zero.
+
+3D models of the six shops and the electrician: made with Tripo Studio (Tripo AI).
+Code, level design, sound and other shapes: written with Claude, an AI assistant by Anthropic.
+Engine: three.js 0.188, MIT License, see vendor/LICENSE.
+To play from the files, open index.html through any web server.

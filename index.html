@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lights On, Chestnut Street</title>
+<meta name="claude:search" content="A small 3D puzzle game played in the browser. The player pulls one cable of limited length through a dark street, bends it around corners and plugs in shops in the right order until the whole street is lit. Night toy town look with warm lights; keyboard, mouse and touch controls. Cable puzzle, routing game, early prototype.">
+<style>
+:root{--ink:#fff4dc;--dim:#a9b3d6;--panel:rgba(16,21,42,.78);--amber:#ffb52e;--red:#ff6a55;--safe:max(14px,env(safe-area-inset-left))}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;background:#10152a;color:var(--ink);font:600 16px/1.35 ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+[hidden]{display:none!important}
+.hud{position:fixed;top:max(12px,env(safe-area-inset-top));pointer-events:none;display:flex;gap:8px;align-items:center}
+#reel{left:var(--safe);background:var(--panel);border-radius:16px;padding:9px 16px 11px;min-width:172px;display:block}
+#reel b{font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+#reel span{color:var(--dim);font-size:14px;margin-left:6px}
+#bar{height:7px;border-radius:4px;background:#2c355c;margin-top:6px;overflow:hidden}
+#bar i{display:block;height:100%;width:100%;background:var(--amber);border-radius:4px;transform-origin:left}
+#reel.low b{color:var(--red)}#reel.low #bar i{background:var(--red)}
+#tools{right:max(14px,env(safe-area-inset-right))}
+#tools>*{pointer-events:auto;background:var(--panel);border-radius:14px;height:46px;min-width:46px;padding:0 13px;display:grid;place-items:center}
+#tools button:hover{background:#2c355c}
+#tools svg{width:22px;height:22px;display:block}
+#lamps:not([hidden]){display:flex;align-items:center;gap:6px;pointer-events:none}
+#lamps i{width:13px;height:13px;border-radius:50%;background:#39436e}
+#lamps i.on{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+#hint{position:fixed;left:50%;bottom:calc(98px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100vw - 32px));text-align:center;background:var(--panel);border-radius:14px;padding:9px 18px;pointer-events:none;text-wrap:balance}
+#hint.bad{color:#ffc2b8}
+#plug{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--amber);color:#2a1a00;font-size:19px;font-weight:800;height:58px;padding:0 30px;border-radius:29px;box-shadow:0 5px 0 #b87609;white-space:nowrap}
+#plug:active{transform:translate(-50%,4px);box-shadow:0 1px 0 #b87609}
+.over{position:fixed;inset:0;display:grid;place-items:center;padding:20px;overflow:auto;background:linear-gradient(90deg,rgba(12,16,34,.86),rgba(12,16,34,.25))}
+.card{width:min(560px,100%);justify-self:start;margin-left:clamp(0px,6vw,90px)}
+h1{font-size:clamp(40px,7.4vw,74px);line-height:.98;font-weight:900;letter-spacing:-.02em;text-wrap:balance}
+.card p{margin:18px 0 26px;font-size:19px;color:#dbe1f6;max-width:32em;font-weight:500}
+.big{background:var(--amber);color:#2a1a00;font-size:21px;font-weight:800;height:62px;padding:0 38px;border-radius:31px;box-shadow:0 5px 0 #b87609}
+.big:active{transform:translateY(4px);box-shadow:0 1px 0 #b87609}
+.keys{margin-top:24px;color:var(--dim);font-size:15px;font-weight:500}
+
+.credit{margin-top:10px;color:var(--dim);font-size:14px;font-weight:500}
+#score{border-collapse:collapse;margin:20px 0 28px;font-size:18px}
+#score td{padding:7px 26px 7px 0;font-variant-numeric:tabular-nums}
+#score td:last-child{color:var(--amber)}
+#far button{position:fixed;height:44px;padding:0 14px;display:flex;align-items:center;gap:8px;background:var(--panel);font-size:15px;box-shadow:inset 0 0 0 2px rgba(255,181,46,.55)}
+#far svg{width:11px;height:13px;color:var(--amber)}
+#far .r{right:0;border-radius:22px 0 0 22px;flex-direction:row-reverse;padding-right:calc(12px + env(safe-area-inset-right))}
+#far .l{left:0;border-radius:0 22px 22px 0;padding-left:calc(12px + env(safe-area-inset-left))}#far .l svg{transform:scaleX(-1)}
+#wide{position:fixed;right:max(14px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 54px);width:46px;height:46px;border-radius:14px;background:var(--panel);display:grid;place-items:center}
+#wide svg{width:24px;height:24px}#wide[aria-pressed=true]{background:var(--amber);color:#2a1a00}
+#stick{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:calc(34px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:rgba(16,21,42,.5);box-shadow:inset 0 0 0 2px rgba(169,179,214,.4);touch-action:none;display:grid;place-items:center}
+#stick i{width:58px;height:58px;border-radius:50%;background:rgba(255,244,220,.85);pointer-events:none}
+.touch #plug{left:auto;right:max(22px,env(safe-area-inset-right));bottom:calc(66px + env(safe-area-inset-bottom));transform:none}
+.touch #plug:active{transform:translateY(4px)}
+.touch #hint{bottom:calc(182px + env(safe-area-inset-bottom))}
+@media(max-width:560px){#reel{min-width:136px;padding:8px 13px 10px}#reel b{font-size:22px}#tools>*{padding:0 11px;min-width:46px;height:46px}#tools #lamps{position:fixed;left:var(--safe);top:calc(max(12px,env(safe-area-inset-top)) + 66px);height:34px}.over{background:rgba(12,16,34,.72)}body:not(.touch) .keys{display:none}}
+@media(max-height:480px) and (orientation:landscape){.touch #hint{bottom:10px;font-size:15px;padding:7px 14px;max-width:calc(100vw - 400px)}.touch #stick{bottom:16px}.touch #plug{bottom:44px;font-size:17px;padding:0 22px}h1{font-size:40px}.card p{margin:10px 0 16px;font-size:16px}.keys{margin-top:14px}#score{margin:10px 0 14px;font-size:16px}#score td{padding:4px 24px 4px 0}}
+@media(max-width:374px){#stick{left:12px;width:116px;height:116px}#stick i{width:50px;height:50px}.touch #plug{right:12px;font-size:16px;padding:0 17px;height:54px}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Game"></canvas>
+<div class="hud" id="reel" hidden><b id="left">0.0</b><span id="leftLabel"></span><div id="bar"><i></i></div></div>
+<div class="hud" id="tools" hidden>
+  <div id="lamps" role="img"></div>
+  <button id="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button id="again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/></svg></button>
+  <button id="sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path id="mute" d="m17 9.5 5 5m0-5-5 5" hidden/></svg></button>
+</div>
+<div id="hint" role="status" hidden></div>
+<button id="plug" hidden></button>
+<div id="far"></div>
+<button id="wide" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8l-5 4 5 4M16 8l5 4-5 4M3 12h18"/></svg></button>
+<div id="stick" hidden><i></i></div>
+<div class="over" id="title"><div class="card"><h1>Lights On, Chestnut Street</h1><p id="intro"></p><button class="big" id="play"></button><div class="keys" id="keys"></div><div class="credit"></div></div></div>
+<div class="over" id="end" hidden><div class="card"><h1 id="endTitle"></h1><table id="score"></table><button class="big" id="replay"></button><div class="credit"></div></div></div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
